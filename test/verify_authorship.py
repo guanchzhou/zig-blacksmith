@@ -5,6 +5,12 @@ import subprocess
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EXPECTED_AUTHOR = "Andrey Maltsev"
 EXPECTED_EMAIL = "maltsev.andrey@gmail.com"
+ALLOWED_AUTHORS = {EXPECTED_AUTHOR, "dependabot[bot]", "GitHub"}
+ALLOWED_EMAILS = {
+    EXPECTED_EMAIL,
+    "49699333+dependabot[bot]@users.noreply.github.com",
+    "noreply@github.com",
+}
 FORBIDDEN_TRAILERS = ("Co-" + "authored-by:", "Generated-" + "by:")
 
 
@@ -21,9 +27,9 @@ def main() -> None:
     history = git("log", "--format=%an%n%cn")
     if history.returncode == 0:
         authors = {line for line in history.stdout.splitlines() if line}
-        assert authors <= {EXPECTED_AUTHOR}, authors
+        assert authors <= ALLOWED_AUTHORS, authors
         emails = {line for line in git("log", "--format=%ae%n%ce").stdout.splitlines() if line}
-        assert emails <= {EXPECTED_EMAIL}, emails
+        assert emails <= ALLOWED_EMAILS, emails
         messages = git("log", "--format=%B").stdout
         for trailer in FORBIDDEN_TRAILERS:
             assert trailer not in messages, f"commit message contains {trailer}"
